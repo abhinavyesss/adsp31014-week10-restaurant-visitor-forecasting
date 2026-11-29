@@ -1,2 +1,1 @@
-# Ignore all CSV files (any folder)
-*.csv
+# Ignore all files of the following type (any folder).
