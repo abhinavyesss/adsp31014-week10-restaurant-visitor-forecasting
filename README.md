@@ -49,7 +49,7 @@ Each section is scored at Level 1 (Developing) / 2 (Meets) / 3 (Exceeds). Level 
 
 ### 3.1 Getting the data
 
-The raw CSVs are **not reliably stored in this repo** (see §9). To reproduce:
+The raw CSVs are stored in `data/` via Git LFS (see §9). To re-download from scratch instead:
 
 1. Download the competition files from Kaggle (requires a Kaggle account and accepting the competition rules):
    ```bash
@@ -179,29 +179,63 @@ The notebook `final_report.ipynb` should follow the rubric order so slides map 1
 
 ---
 
-## 7. Suggested repo structure
+## 7. Repo structure & how to run
 
 ```
 ADSP31014_Week10/
-├── README.md
-├── final_report.ipynb        # the graded notebook
-├── requirements.txt          # pinned versions
-├── .gitignore                # ignore data/ and large outputs
-├── data/                     # not committed — see §3.1
+├── main.py                   # runs the whole pipeline
+├── requirements.txt
+├── data/                     # raw Kaggle + weather CSVs (Git LFS)
 ├── src/
-│   ├── load.py               # read + merge raw files
-│   ├── features.py           # feature builders (train/valid/test)
-│   └── evaluate.py           # RMSLE, MAE, plots
-├── outputs/
-│   ├── figures/              # every plot used on slides
-│   ├── tables/               # coefficient & metric tables
-│   └── submission.csv
-└── slides/
-    └── final_presentation.pptx
+│   ├── config.py             # paths, dates, plot style
+│   ├── data_prep.py          # load + merge + features (leak-free by cutoff date)
+│   ├── models.py             # formulas, OLS / Poisson / NegBin fitting, metrics
+│   ├── eda.py                # → figures/01_eda
+│   ├── selection.py          # → figures/02_variable_selection
+│   ├── results.py            # → figures/03_results
+│   ├── diagnostics.py        # → figures/04_diagnostics
+│   ├── prediction.py         # → figures/05_prediction + outputs/submission.csv
+│   └── sensitivity.py        # → figures/06_sensitivity
+├── figures/                  # one folder per rubric section (50 PNGs)
+└── outputs/                  # tables (.csv), model summary, submission.csv
 ```
 
-**Environment (Python):** `pandas`, `numpy`, `statsmodels` (OLS, GLM Poisson/NB), `scikit-learn` (metrics only), `matplotlib`/`seaborn`.
-**GAMLSS:** R `gamlss` package (via `rpy2` or a separate R notebook — if R is used, it must still reproduce exactly and be included).
+```bash
+pip install -r requirements.txt
+python main.py                      # everything (~2 min)
+python main.py eda prediction       # or individual steps
+```
+
+All figure folders map to slide sections: `01_eda` → Data Description, `02_variable_selection` → Variable Selection, `03_results` → Results & Interpretation, `04_diagnostics` → Model Limitations, `05_prediction` → Prediction, `06_sensitivity` → Sensitivity Analysis.
+
+The graded notebook (`final_report.ipynb`, still to create) should import from `src/` and call the same functions so every number matches the slides.
+
+### Current results (39-day holdout, 15 Mar – 22 Apr 2017)
+
+| Model | In-sample RMSLE | Holdout RMSLE | Holdout MAE |
+|---|---|---|---|
+| Baseline (store × DOW median) | 0.526 | 0.554 | 7.67 |
+| OLS on log(1+y) | 0.509 | 0.551 | 8.05 |
+| Poisson GLM | 0.528 | 0.548 | 7.70 |
+| **Negative Binomial GLM (final)** | 0.526 | **0.546** | 7.70 |
+
+Final model = NB2 GLM, log link, 16 parameters, α ≈ 0.17:
+`visitors ~ DOW + weekday_holiday + holiday_eve + golden_week + trend + store_mean_log + store_dow_dev + log_res + precipitation + avg_temperature`
+
+Key findings:
+
+- Store's own history (`store_mean_log`, `store_dow_dev`) carries most of the signal (holdout RMSLE 0.84 → 0.55).
+- Sat +58%, Fri +37%, Sun +36% vs Monday; weekday holiday +28%; holiday eve +15%; Golden Week +10% on top.
+- Reservations help (+8% per unit of log reserved visitors); rain −2% per 10 mm; temperature ≈ no effect.
+- Genre, prefecture and genre × day-off pass LR tests (huge n) but add nothing out-of-sample → dropped. `has_res` dropped (VIF ≈ 7.6, wrong sign).
+
+Known limitations (see `04_diagnostics`):
+
+- Residual overdispersion remains (Pearson χ²/df ≈ 1.4), worst in small stores, so a GAMLSS with its own σ model is a natural extension.
+- Residuals are autocorrelated within each store, so standard errors are too small.
+- The model under-predicts the holdout level (bias ≈ −2.5 visitors per day).
+- Weather is treated as known in advance; in real use you would only have a forecast.
+- One extreme day (Cook's D ≈ 1.3) has noticeable influence on the fit.
 
 ---
 
@@ -225,11 +259,11 @@ Everyone presents roughly equal time (~3–4 min each for 4 people) and must be 
 
 ---
 
-## 9. Repo housekeeping (do this first)
+## 9. Data storage (Git LFS)
 
-- **`hpg_reserve.csv` is 126 MB** — over GitHub's 100 MB file limit, so a push containing it will be rejected. Options: don't commit raw data (add `data/` to `.gitignore` and rely on §3.1), use Git LFS, or commit a pre-aggregated version (store-day reservation totals for the 150 linked stores, a few MB).
-- The current commit stores files at paths like `recruit-restaurant-visitor-forecasting/air_reserve.csv/air_reserve.csv` (a folder named after each file). Fix to flat paths matching §3.1 before teammates clone.
-- Weather data is not in the repo yet.
+- All `*.csv` files are tracked with **Git LFS** (`.gitattributes`), because `hpg_reserve.csv` is larger than GitHub's 100 MB limit.
+- Install Git LFS before cloning (`git lfs install`). If the CSVs show up as small text "pointer" files instead of data, run `git lfs pull`.
+- Every clone or pull counts against the repo owner's LFS bandwidth quota.
 
 ---
 
