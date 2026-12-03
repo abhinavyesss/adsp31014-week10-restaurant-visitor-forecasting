@@ -1,1 +1,6 @@
 # Ignore all files of the following type (any folder).
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+outputs/
+figures/
