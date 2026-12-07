@@ -16,10 +16,10 @@ Summary of the modelling pipeline: data split, features, models, evaluation, fea
 - **Validation split (used to choose the model):**
   - Train: 1 Jan 2016 – 14 Mar 2017 (224,077 rows).
   - Holdout: 15 Mar – 22 Apr 2017 (28,031 rows). Same 39-day length as the real forecast window.
-- **Final refit:** the chosen model is refitted on all data up to 22 Apr 2017, then predicts the submission dates.
+- **Final refit:** the chosen model is refitted on all data up to 22 Apr 2017, then predicts the forecast dates.
 - **No leakage:**
   - Store averages are calculated only from data before the cutoff date.
-  - Reservations count only if they were made before the cutoff, which matches what Kaggle provides for the test period.
+  - Reservations count only if they were made before the cutoff, which matches the reservation data available for the forecast period.
 - **Limitation:** weather is treated as known in advance. In real use only a forecast would be available.
 
 ## 3. Features (`src/data_prep.py`)
@@ -56,7 +56,7 @@ visitors ~ NegBin(μ, α),  log μ = β0 + DOW + weekday_holiday + holiday_eve +
 
 ## 5. Evaluation metrics
 
-- **RMSLE (main metric, Kaggle's official one):** error on the log(1 + y) scale, so it measures relative error.
+- **RMSLE (main metric):** error on the log(1 + y) scale, so it measures relative error.
 - **MAE:** average miss in visitors. Easier for an audience to follow.
 - **Bias:** mean prediction minus mean actual.
 - **Fit statistics:** AIC, BIC, log-likelihood, deviance explained (GLMs), adjusted R² (OLS).
@@ -141,7 +141,7 @@ Full table: `outputs/table_final_coefficients.csv`. Model summary: `outputs/fina
 3. Variable selection (`selection.py` → `figures/02_variable_selection`).
 4. Fit the final model and report results (`results.py` → `figures/03_results`).
 5. Diagnostics (`diagnostics.py` → `figures/04_diagnostics`).
-6. Holdout evaluation, then refit on all data and write `outputs/submission.csv` (`prediction.py` → `figures/05_prediction`).
+6. Holdout evaluation, then refit on all data and write `outputs/forecast.csv` (`prediction.py` → `figures/05_prediction`).
 7. Sensitivity analysis (`sensitivity.py` → `figures/06_sensitivity`).
 
 ```bash

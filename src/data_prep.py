@@ -3,7 +3,7 @@ Load raw files and build the store-day modelling table.
 
 Main entry point: ``build_dataset(cutoff)``
     * ``train``  – every observed store-day strictly before ``cutoff``
-    * ``target`` – rows to predict (validation days, or the submission grid)
+    * ``target`` – rows to predict (validation days, or the forecast grid)
 
 Every store-level aggregate and every reservation feature is computed using
 information available *before* ``cutoff`` only, so validation mimics the real
@@ -32,7 +32,7 @@ def load_raw() -> dict:
         'air_res': pd.read_csv(DATA / 'air_reserve.csv', parse_dates=['visit_datetime', 'reserve_datetime']),
         'hpg_res': pd.read_csv(DATA / 'hpg_reserve.csv', parse_dates=['visit_datetime', 'reserve_datetime']),
         'relation': pd.read_csv(DATA / 'store_id_relation.csv'),
-        'submission': pd.read_csv(DATA / 'sample_submission.csv'),
+        'grid': pd.read_csv(DATA / 'sample_submission.csv'),
     }
 
     # Keep only hpg reservations we can link to an air store (saves memory).
@@ -41,9 +41,9 @@ def load_raw() -> dict:
 
     return raw
 
-def submission_grid() -> pd.DataFrame:
+def forecast_grid() -> pd.DataFrame:
 
-    sub = load_raw()['submission'].copy()
+    sub = load_raw()['grid'].copy()
     sub['air_store_id'] = sub['id'].str[:20]
     sub['visit_date'] = pd.to_datetime(sub['id'].str[21:])
 
@@ -222,7 +222,7 @@ def build_dataset(cutoff: str = VALID_START, target: str = 'valid'):
     Return (train, target) feature tables.
 
     target='valid': predict observed visits in [VALID_START, VALID_END]
-    target='test' : predict the sample_submission grid (no true values)
+    target='test' : predict the forecast grid in sample_submission.csv (no true values)
     '''
 
     visits = load_raw()['visits']
@@ -232,7 +232,7 @@ def build_dataset(cutoff: str = VALID_START, target: str = 'valid'):
     if target == 'valid':
         tgt = visits[visits['visit_date'].between(VALID_START, VALID_END)].copy()
     elif target == 'test':
-        tgt = submission_grid()
+        tgt = forecast_grid()
     else:
         raise ValueError(target)
     tgt = _attach(tgt, cutoff, hist)

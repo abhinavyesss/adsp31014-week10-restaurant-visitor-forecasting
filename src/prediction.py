@@ -1,5 +1,5 @@
 '''
-Out-of-sample evaluation + final forecast -> figures/05_prediction, outputs/submission.csv.
+Out-of-sample evaluation + final forecast -> figures/05_prediction, outputs/forecast.csv.
 '''
 
 import matplotlib.pyplot as plt
@@ -169,8 +169,8 @@ def final_forecast():
     m, tr, te = fctx['model'], fctx['train'], fctx['test']
     te = te.assign(visitors=m.predict(te))
     sub = te[['id', 'visitors']]
-    sub.to_csv(OUTPUTS / 'submission.csv', index=False)
-    print('  wrote outputs/submission.csv ({:,} rows)'.format(len(sub)))
+    sub.to_csv(OUTPUTS / 'forecast.csv', index=False)
+    print('  wrote outputs/forecast.csv ({:,} rows)'.format(len(sub)))
 
     hist = tr[tr['visit_date'] >= '2017-01-01'].groupby('visit_date')['visitors'].sum()
     fc = te.groupby('visit_date')['visitors'].sum()

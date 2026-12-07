@@ -30,7 +30,7 @@ for p in [OUTPUTS, *FIG_DIRS.values()]:
 # Relevant dates.
 TRAIN_START = '2016-01-01'
 TRAIN_END = '2017-04-22' # Last date with observed visitors.
-TEST_START = '2017-04-23' # Sample submission window.
+TEST_START = '2017-04-23' # Start of the forecast window.
 TEST_END = '2017-05-31'
 HORIZON_DAYS = 39 # Length of the test window.
 VALID_START = '2017-03-15' # 39-day holdout that mimics the test window.

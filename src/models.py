@@ -198,7 +198,7 @@ def get_context() -> dict:
 def get_final_context() -> dict:
 
     '''
-    Refit the final model on all data up to 2017-04-22 for the submission.
+    Refit the final model on all data up to 2017-04-22 for the forecast.
     '''
 
     print('Refitting final model on full history ...')

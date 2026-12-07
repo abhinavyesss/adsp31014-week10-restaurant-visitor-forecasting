@@ -2,7 +2,7 @@
 
 Predict the number of **visitors** at a given **restaurant (air_store_id)** on a given **date**, using a model from the **multiple linear regression / GLM / GAMLSS** family (a course requirement — no tree ensembles or neural nets as the final model).
 
-Data: [Kaggle — Recruit Restaurant Visitor Forecasting](https://www.kaggle.com/c/recruit-restaurant-visitor-forecasting) + [Recruit Restaurant Weather Data](https://www.kaggle.com/datasets/huntermcgushion/rrv-weather-data).
+Data (downloaded from Kaggle): [Recruit Holdings restaurant visit and reservation data](https://www.kaggle.com/c/recruit-restaurant-visitor-forecasting/data) + [Recruit Restaurant Weather Data](https://www.kaggle.com/datasets/huntermcgushion/rrv-weather-data).
 
 ---
 
@@ -51,11 +51,9 @@ Each section is scored at Level 1 (Developing) / 2 (Meets) / 3 (Exceeds). Level 
 
 The raw CSVs are stored in `data/` via Git LFS (see §9). To re-download from scratch instead:
 
-1. Download the competition files from Kaggle (requires a Kaggle account and accepting the competition rules):
-   ```bash
-   kaggle competitions download -c recruit-restaurant-visitor-forecasting
-   kaggle datasets download -d huntermcgushion/rrv-weather-data
-   ```
+1. Download both datasets from Kaggle (requires a free Kaggle account):
+   - Restaurant data: https://www.kaggle.com/c/recruit-restaurant-visitor-forecasting/data
+   - Weather data: https://www.kaggle.com/datasets/huntermcgushion/rrv-weather-data
 2. Unzip into this layout (paths the notebook expects):
    ```
    data/
@@ -91,7 +89,7 @@ The raw CSVs are stored in `data/` via Git LFS (see §9). To re-download from sc
 | `weather_data/feature_manifest.csv` | per station | share of non-missing values per feature | Pick stations/features with good coverage |
 
 Facts already checked:
-- All 821 submission stores appear in `air_visit_data` → no cold-start stores.
+- All 821 forecast stores appear in `air_visit_data` → no cold-start stores.
 - Test window contains **Golden Week** (Apr 29 – May 5) — holidays matter a lot.
 - Closed days are **missing rows**, not zeros (visitors ≥ 1 in training).
 
@@ -114,7 +112,7 @@ Facts already checked:
 | # | Model | Target / link | Why |
 |---|---|---|---|
 | 0 | Baseline: store × day-of-week median | — | Benchmark every model must beat |
-| 1 | OLS on `log1p(visitors)` | identity on log scale | Simple, interpretable, directly optimizes the Kaggle metric (RMSLE) |
+| 1 | OLS on `log1p(visitors)` | identity on log scale | Simple, interpretable, directly optimizes RMSLE |
 | 2 | Poisson GLM | log link | Count target; check for overdispersion |
 | 3 | **Negative Binomial GLM** | log link | Handles overdispersion (variance ≫ mean) — likely the strongest GLM |
 | 4 | GAMLSS (e.g., `NBI` or `LOGNO`) | log link for μ **and** σ | Lets dispersion vary by genre/day/holiday; smooth terms for weather/trend |
@@ -151,10 +149,9 @@ $\text{Var}(\text{visitors}) = \mu + \mu^2/\theta$. Estimated by maximum likelih
   - Train: 2016-01-01 → 2017-03-14
   - Validate: 2017-03-15 → 2017-04-22
 - All store-level aggregates and reservation features must be computed **only from data before the validation start** for the validation run, then recomputed through 2017-04-22 for the final refit.
-- **Primary metric:** RMSLE (Kaggle's metric)
+- **Primary metric:** RMSLE
   $$\text{RMSLE} = \sqrt{\tfrac{1}{n}\sum (\log(1+\hat y) - \log(1+y))^2}$$
 - Also report MAE (in visitors — easier for the audience) and in-sample vs out-of-sample side by side.
-- Optional: submit `submission.csv` as a Kaggle *late submission* to get a true test score.
 
 ---
 
@@ -173,7 +170,7 @@ The notebook `final_report.ipynb` should follow the rubric order so slides map 1
 9. **Diagnostics / limitations** — residual vs fitted, QQ / worm plots (GAMLSS), overdispersion test, VIF, influential points (Cook's distance), residual autocorrelation.
 10. **Out-of-sample prediction** — holdout metrics, actual vs predicted plots for a few stores, comparison table vs baseline.
 11. **Sensitivity analysis** — vary one predictor (holiday on/off, DOW, rain mm, temperature, reservations) holding others at typical values; plot predicted visitors.
-12. **Final refit & submission** — refit on all data through 2017-04-22, predict the 32,019 rows, write `outputs/submission.csv` in `id,visitors` format.
+12. **Final refit & forecast** — refit on all data through 2017-04-22, predict the 32,019 rows, write `outputs/forecast.csv` in `id,visitors` format.
 13. **Conclusions** — takeaways, practical use, extensions.
 14. **References & GenAI disclosure.**
 
@@ -185,7 +182,7 @@ The notebook `final_report.ipynb` should follow the rubric order so slides map 1
 ADSP31014_Week10/
 ├── main.py                   # runs the whole pipeline
 ├── requirements.txt
-├── data/                     # raw Kaggle + weather CSVs (Git LFS)
+├── data/                     # raw restaurant + weather CSVs from Kaggle (Git LFS)
 ├── src/
 │   ├── config.py             # paths, dates, plot style
 │   ├── data_prep.py          # load + merge + features (leak-free by cutoff date)
@@ -194,10 +191,10 @@ ADSP31014_Week10/
 │   ├── selection.py          # → figures/02_variable_selection
 │   ├── results.py            # → figures/03_results
 │   ├── diagnostics.py        # → figures/04_diagnostics
-│   ├── prediction.py         # → figures/05_prediction + outputs/submission.csv
+│   ├── prediction.py         # → figures/05_prediction + outputs/forecast.csv
 │   └── sensitivity.py        # → figures/06_sensitivity
 ├── figures/                  # one folder per rubric section (50 PNGs)
-└── outputs/                  # tables (.csv), model summary, submission.csv
+└── outputs/                  # tables (.csv), model summary, forecast.csv
 ```
 
 ```bash
@@ -208,7 +205,7 @@ python main.py eda prediction       # or individual steps
 
 All figure folders map to slide sections: `01_eda` → Data Description, `02_variable_selection` → Variable Selection, `03_results` → Results & Interpretation, `04_diagnostics` → Model Limitations, `05_prediction` → Prediction, `06_sensitivity` → Sensitivity Analysis.
 
-The graded notebook (`final_report.ipynb`, still to create) should import from `src/` and call the same functions so every number matches the slides.
+The graded notebook, `final_report.ipynb`, imports from `src/` and calls the same functions, so every number matches the slides. Run it with "Restart & Run All" (about 2–3 minutes) or run `python main.py` for identical figures and tables.
 
 ### Current results (39-day holdout, 15 Mar – 22 Apr 2017)
 
@@ -239,19 +236,8 @@ Known limitations (see `04_diagnostics`):
 
 ---
 
-## 8. Team task split (suggested)
+## 8. Conventions
 
-| Area | Owner | Rubric sections |
-|---|---|---|
-| Data loading, cleaning, weather join | _TBD_ | Data Description |
-| EDA & feature engineering | _TBD_ | Data Description, Variable Selection |
-| Modeling & diagnostics | _TBD_ | Model Spec, Results, Limitations |
-| Validation, sensitivity, submission | _TBD_ | Prediction, Sensitivity |
-| Slides & narrative | _TBD_ | Introduction, Conclusions |
-
-Everyone presents roughly equal time (~3–4 min each for 4 people) and must be able to answer questions on any section.
-
-### Conventions
 - Branch per task (`feature/weather-join`, `model/nb-glm`); merge via pull request with one reviewer.
 - Clear notebook outputs before committing, except the final run.
 - Every number on a slide must come from a notebook cell — no manual edits.
