@@ -157,7 +157,7 @@ $\text{Var}(\text{visitors}) = \mu + \mu^2/\theta$. Estimated by maximum likelih
 
 ## 6. Workflow / notebook outline
 
-The notebook `final_report.ipynb` should follow the rubric order so slides map 1:1:
+The notebook `group_8_final_project.ipynb` should follow the rubric order so slides map 1:1:
 
 1. **Setup** — imports, fixed random seed, data paths, package versions.
 2. **Introduction** — question and context (markdown).
@@ -205,7 +205,7 @@ python main.py eda prediction       # or individual steps
 
 All figure folders map to slide sections: `01_eda` → Data Description, `02_variable_selection` → Variable Selection, `03_results` → Results & Interpretation, `04_diagnostics` → Model Limitations, `05_prediction` → Prediction, `06_sensitivity` → Sensitivity Analysis.
 
-The graded notebook, `final_report.ipynb`, imports from `src/` and calls the same functions, so every number matches the slides. Run it with "Restart & Run All" (about 2–3 minutes) or run `python main.py` for identical figures and tables.
+The graded notebook, `group_8_final_project.ipynb`, imports from `src/` and calls the same functions, so every number matches the slides. Run it with "Restart & Run All" (about 2–3 minutes) or run `python main.py` for identical figures and tables.
 
 ### Current results (39-day holdout, 15 Mar – 22 Apr 2017)
 
